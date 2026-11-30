@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\Test;
+
 require_once __DIR__ . '/../controllers/DisponibilidadController.php';
 
 final class DisponibilidadControllerTest extends ModeloTestCase
@@ -44,71 +46,91 @@ final class DisponibilidadControllerTest extends ModeloTestCase
         parent::tearDown();
     }
 
-    public function testMostrarPresentaEstadoYUbicacionGuardados(): void
+    #[Test]
+    public function muestra_estado_y_ubicacion_guardados(): void
     {
+        // Arrange
         $this->insertarZona(1, 'Activo', 'Entrada principal');
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new DisponibilidadController())->mostrar();
         });
 
+        // Assert
         self::assertStringContainsString('Estado actual: Activo', $html);
         self::assertStringContainsString('Activo · visible en el mapa', $html);
         self::assertStringContainsString('Entrada principal', $html);
         self::assertStringContainsString('aria-checked="true"', $html);
     }
 
-    public function testActualizarAActivoPersisteElEstadoYConfirmaElCambio(): void
+    #[Test]
+    public function actualiza_a_activo_y_confirma_el_cambio(): void
     {
+        // Arrange
         $this->insertarZona(1, 'Desactivo');
         $this->prepararSolicitud('Activo');
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new DisponibilidadController())->actualizar();
         });
 
+        // Assert
         self::assertSame('Activo', ZonaVenta::obtenerEstadoPorVendedor(1));
         self::assertStringContainsString('Estado actualizado: ahora estás activo.', $html);
         self::assertStringContainsString('Activo · visible en el mapa', $html);
     }
 
-    public function testActualizarAInactivoGuardaDesactivoYConservaLasPublicaciones(): void
+    #[Test]
+    public function guarda_desactivo_y_conserva_las_publicaciones_al_actualizar_a_inactivo(): void
     {
+        // Arrange
         $this->insertarZona(1, 'Activo');
         $this->prepararSolicitud('Inactivo');
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new DisponibilidadController())->actualizar();
         });
 
+        // Assert
         self::assertSame('Desactivo', ZonaVenta::obtenerEstadoPorVendedor(1));
         self::assertStringContainsString('Estado actualizado: ahora estás inactivo.', $html);
         self::assertStringContainsString('Inactivo · oculto en el mapa', $html);
         self::assertStringContainsString('Tus publicaciones se conservan.', $html);
     }
 
-    public function testVendedorSinZonaVeLaIndicacionDeRegistrarUbicacionYNoActualiza(): void
+    #[Test]
+    public function informa_si_no_hay_zona_y_no_actualiza_al_vendedor(): void
     {
+        // Arrange
         $this->prepararSolicitud('Inactivo');
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new DisponibilidadController())->actualizar();
         });
 
+        // Assert
         self::assertStringContainsString('Primero registra tu ubicación', $html);
         self::assertStringContainsString('Actualizar mi ubicación', $html);
         self::assertSame(0, (int) $this->conexion->query('SELECT COUNT(*) FROM zona_venta')->fetchColumn());
     }
 
-    public function testEstadoInvalidoConservaElEstadoGuardado(): void
+    #[Test]
+    public function conserva_el_estado_guardado_si_el_estado_es_invalido(): void
     {
+        // Arrange
         $this->insertarZona(1, 'Activo');
         $this->prepararSolicitud('Disponible');
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new DisponibilidadController())->actualizar();
         });
 
+        // Assert
         self::assertSame('Activo', ZonaVenta::obtenerEstadoPorVendedor(1));
         self::assertStringContainsString(
             'No fue posible actualizar tu disponibilidad. Inténtalo de nuevo.',
@@ -117,23 +139,29 @@ final class DisponibilidadControllerTest extends ModeloTestCase
         self::assertStringContainsString('Estado actual: Activo', $html);
     }
 
-    public function testVendedorSoloActualizaSuZonaAunqueEnvieOtroIdentificador(): void
+    #[Test]
+    public function vendedor_solo_actualiza_su_zona_aunque_envie_otro_identificador(): void
     {
+        // Arrange
         $this->insertarZona(1, 'Activo');
         $this->insertarZona(2, 'Activo');
         $this->prepararSolicitud('Inactivo');
         $_POST['id_vendedor'] = '2';
 
+        // Act
         $this->capturarVista(static function (): void {
             (new DisponibilidadController())->actualizar();
         });
 
+        // Assert
         self::assertSame('Desactivo', ZonaVenta::obtenerEstadoPorVendedor(1));
         self::assertSame('Activo', ZonaVenta::obtenerEstadoPorVendedor(2));
     }
 
-    public function testErrorDeBaseDeDatosMuestraMensajeGenericoYConservaElEstado(): void
+    #[Test]
+    public function muestra_mensaje_generico_y_conserva_el_estado_ante_error_de_base_de_datos(): void
     {
+        // Arrange
         $this->insertarZona(1, 'Activo');
         $this->conexion->exec(
             "CREATE TRIGGER rechazar_actualizacion_estado
@@ -144,10 +172,12 @@ final class DisponibilidadControllerTest extends ModeloTestCase
         );
         $this->prepararSolicitud('Inactivo');
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new DisponibilidadController())->actualizar();
         });
 
+        // Assert
         self::assertSame('Activo', ZonaVenta::obtenerEstadoPorVendedor(1));
         self::assertStringContainsString(
             'No fue posible actualizar tu disponibilidad. Inténtalo de nuevo.',

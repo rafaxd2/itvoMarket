@@ -81,15 +81,9 @@ Las rutas se sirven mediante `public/index.php`:
 - `public/assets/js/` — JavaScript independiente
 - `public/assets/uploads/` — imágenes de productos subidas localmente
 
-## Pruebas unitarias
+## Pruebas
 
-PHPUnit se distribuye como archivo PHAR independiente en `tests/phpunit.phar`; no se requiere Composer. Para ejecutar las pruebas de modelos se necesita PHP con la extensión `pdo_sqlite` habilitada:
-
-```bash
-C:\xampp\php\php.exe tests\phpunit.phar --bootstrap tests\bootstrap.php tests
-```
-
-La suite usa una base SQLite en memoria, por lo que no modifica la base de datos MariaDB del proyecto.
+Instala las dependencias de desarrollo con `composer install`. Ejecuta las pruebas de PHP con `vendor\bin\phpunit` y las pruebas de JavaScript con `npm test`. Las pruebas de PHP usan una base SQLite en memoria y no modifican la base de datos MariaDB del proyecto.
 
 ## Pruebas manuales del Sprint 1
 

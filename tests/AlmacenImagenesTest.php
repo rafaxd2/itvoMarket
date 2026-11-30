@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class AlmacenImagenesTest extends TestCase
@@ -12,9 +13,13 @@ final class AlmacenImagenesTest extends TestCase
         require_once __DIR__ . '/../controllers/CatalogoController.php';
     }
 
-    public function testFirmaSigV4CoincideConVectorDeReferenciaDeAwsS3(): void
+    #[Test]
+    public function firma_sig_v4_coincide_con_vector_de_referencia_de_aws_s3(): void
     {
+        // Arrange
         $hashCuerpo = hash('sha256', '');
+
+        // Act
         $resultado = AlmacenImagenes::calcularFirmaV4(
             'GET',
             '/test.txt',
@@ -32,6 +37,7 @@ final class AlmacenImagenesTest extends TestCase
             'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'
         );
 
+        // Assert
         self::assertSame(
             'f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41',
             $resultado['firma']
@@ -42,8 +48,10 @@ final class AlmacenImagenesTest extends TestCase
         );
     }
 
-    public function testFallaDeConfiguracionS3UsaRespaldoLocal(): void
+    #[Test]
+    public function usa_respaldo_local_si_falla_la_configuracion_de_s3(): void
     {
+        // Arrange
         $variables = [
             'ALMACEN_IMAGENES' => 's3',
             'S3_ENDPOINT' => 'https://s3.us-west-2.idrivee2.com',
@@ -71,9 +79,11 @@ final class AlmacenImagenesTest extends TestCase
         file_put_contents($archivoTemporal, $imagenPrueba);
 
         try {
+            // Act
             $rutaPublica = AlmacenImagenes::guardar($archivoTemporal, 'respaldo.png');
             $rutaLocal = dirname(__DIR__) . '/public/' . $rutaPublica;
 
+            // Assert
             self::assertStringStartsWith('assets/uploads/producto_', $rutaPublica);
             self::assertFileExists($rutaLocal);
             self::assertSame($imagenPrueba, file_get_contents($rutaLocal));
@@ -94,8 +104,12 @@ final class AlmacenImagenesTest extends TestCase
         }
     }
 
-    public function testClaveDeImagenPrivadaSoloAceptaNombreDeProductoSinRuta(): void
+    #[Test]
+    public function acepta_solo_nombres_de_producto_sin_ruta_como_clave_privada(): void
     {
+        // Arrange
+        // Act
+        // Assert
         self::assertTrue(AlmacenImagenes::esClaveProductoSegura('producto_769c79fc633155e2921f3e9f383f6ddd.png'));
         self::assertTrue(AlmacenImagenes::esClaveProductoSegura('producto_769c79fc633155e2921f3e9f383f6ddd.12345678.jpeg'));
         self::assertFalse(AlmacenImagenes::esClaveProductoSegura('../secreto.png'));
@@ -103,8 +117,10 @@ final class AlmacenImagenesTest extends TestCase
         self::assertFalse(AlmacenImagenes::esClaveProductoSegura('producto_../../secreto.png'));
     }
 
-    public function testEliminarImagenProductoBorraUnaRutaLocalDentroDeUploads(): void
+    #[Test]
+    public function elimina_una_imagen_de_producto_dentro_de_uploads(): void
     {
+        // Arrange
         $directorioUploads = dirname(__DIR__) . '/public/assets/uploads';
         if (!is_dir($directorioUploads)) {
             self::assertTrue(mkdir($directorioUploads, 0775, true));
@@ -115,7 +131,11 @@ final class AlmacenImagenesTest extends TestCase
         self::assertNotFalse(file_put_contents($rutaArchivo, 'imagen de prueba'));
 
         try {
-            self::assertTrue(eliminarImagenProducto('assets/uploads/' . $nombreArchivo));
+            // Act
+            $eliminada = eliminarImagenProducto('assets/uploads/' . $nombreArchivo);
+
+            // Assert
+            self::assertTrue($eliminada);
             self::assertFileDoesNotExist($rutaArchivo);
         } finally {
             if (is_file($rutaArchivo)) {
@@ -124,26 +144,40 @@ final class AlmacenImagenesTest extends TestCase
         }
     }
 
-    public function testEliminarImagenProductoRechazaRutasLocalesConTraversal(): void
+    #[Test]
+    public function rechaza_rutas_locales_con_traversal_al_eliminar_imagen_producto(): void
     {
+        // Arrange
+        // Act
+        // Assert
         self::assertFalse(eliminarImagenProducto('assets/uploads/../../config/database.php'));
         self::assertFalse(eliminarImagenProducto('assets/uploads/subdirectorio/producto.jpg'));
     }
 
-    public function testEliminarImagenProductoNoInterrumpeCuandoNoHayImagen(): void
+    #[Test]
+    public function no_interrumpe_al_eliminar_si_no_hay_imagen(): void
     {
+        // Arrange
+        // Act
+        // Assert
         self::assertTrue(eliminarImagenProducto(null));
         self::assertTrue(eliminarImagenProducto(''));
     }
 
-    public function testEliminarImagenS3RechazaClavesInvalidasSinHacerSolicitudes(): void
+    #[Test]
+    public function rechaza_claves_invalidas_de_s3_sin_hacer_solicitudes(): void
     {
+        // Arrange
+        // Act
+        // Assert
         self::assertFalse(AlmacenImagenes::eliminar('../producto.jpg'));
         self::assertFalse(AlmacenImagenes::eliminar('productos/producto_123.jpg'));
     }
 
-    public function testUrlCompletaDeObjetoS3AnteriorUsaLaRutaPrivada(): void
+    #[Test]
+    public function usa_la_ruta_privada_para_una_url_completa_de_objeto_s3_anterior(): void
     {
+        // Arrange
         $nombresVariables = ['S3_URL_PUBLICA', 'S3_ENDPOINT'];
         $valoresAnteriores = [];
         foreach ($nombresVariables as $nombre) {
@@ -155,10 +189,12 @@ final class AlmacenImagenesTest extends TestCase
         putenv('S3_ENDPOINT=https://s3.us-west-2.idrivee2.com');
 
         try {
+            // Act
             $url = CatalogoController::obtenerUrlImagenProducto(
                 'https://itvomarket-imagenes.s3.us-west-2.idrivee2.com/productos/producto_769c79fc633155e2921f3e9f383f6ddd.png'
             );
 
+            // Assert
             self::assertSame(
                 'index.php?accion=imagen&k=producto_769c79fc633155e2921f3e9f383f6ddd.png',
                 $url

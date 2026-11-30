@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\Test;
+
 final class RecuperacionContrasenaTest extends ModeloTestCase
 {
     private string|false $modoCorreoAnterior = false;
@@ -44,8 +46,10 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         parent::tearDown();
     }
 
-    public function testCincoCodigosIncorrectosInvalidanElHashYSolicitanOtroCodigo(): void
+    #[Test]
+    public function cinco_codigos_incorrectos_invalidan_el_hash_y_solicitan_otro_codigo(): void
     {
+        // Arrange
         Usuario::crear([
             'nombre' => 'Ana',
             'correo' => 'ana@gmail.com',
@@ -59,10 +63,12 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         $_SESSION['recuperacion_intentos'] = 0;
         $_POST = ['codigo' => $codigoIncorrecto];
 
+        // Act
         for ($intento = 0; $intento < 5; $intento++) {
             (new AuthController())->verificarCodigoRecuperacion();
         }
 
+        // Assert
         $usuario = Usuario::buscarPorCorreo('ana@gmail.com');
         self::assertSame(5, $_SESSION['recuperacion_intentos']);
         self::assertTrue($_SESSION['recuperacion_bloqueada']);
@@ -71,8 +77,10 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertNull($usuario['token_expira']);
     }
 
-    public function testCodigoValidoMarcaLaSesionComoVerificadaSinGuardarloEnClaro(): void
+    #[Test]
+    public function codigo_valido_marca_sesion_verificada_sin_guardarlo_en_claro(): void
     {
+        // Arrange
         Usuario::crear([
             'nombre' => 'Ana',
             'correo' => 'ana@gmail.com',
@@ -84,8 +92,10 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         $_SESSION['recuperacion_solicitud_valida'] = true;
         $_POST = ['codigo' => $codigo];
 
+        // Act
         (new AuthController())->verificarCodigoRecuperacion();
 
+        // Assert
         self::assertTrue($_SESSION['recuperacion_codigo_verificado']);
         self::assertSame(
             hash('sha256', 1 . ':' . $codigo),
@@ -94,8 +104,10 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertArrayNotHasKey('codigo', $_SESSION);
     }
 
-    public function testNuevaContrasenaSoloSeGuardaTrasVerificarElCodigo(): void
+    #[Test]
+    public function guarda_nueva_contrasena_solo_tras_verificar_codigo(): void
     {
+        // Arrange
         $idUsuario = Usuario::crear([
             'nombre' => 'Ana',
             'correo' => 'ana@gmail.com',
@@ -113,8 +125,10 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
             'confirmar_contrasena' => 'NuevaClave123',
         ];
 
+        // Act
         (new AuthController())->guardarNuevaContrasena();
 
+        // Assert
         $usuario = Usuario::buscarPorCorreo('ana@gmail.com');
         self::assertTrue(password_verify('NuevaClave123', $usuario['contrasena']));
         self::assertNull($usuario['token_reset']);
@@ -123,15 +137,19 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertArrayNotHasKey('recuperacion_codigo_verificado', $_SESSION);
     }
 
-    public function testPantallaCodigoTieneSeisCasillasYCorreoIndicado(): void
+    #[Test]
+    public function muestra_seis_casillas_y_correo_en_pantalla_codigo(): void
     {
+        // Arrange
         $_SESSION['recuperacion_correo'] = 'ana@gmail.com';
         $_SESSION['recuperacion_solicitud_valida'] = true;
 
+        // Act
         ob_start();
         (new AuthController())->mostrarRestablecer();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString('Revisa tu correo', $html);
         self::assertStringContainsString('ana@gmail.com', $html);
         self::assertSame(6, substr_count($html, 'data-code-digit'));
@@ -143,8 +161,10 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertStringContainsString('Corregir correo', $html);
     }
 
-    public function testPantallaNuevaContrasenaRevalidaCodigoEnBaseDeDatos(): void
+    #[Test]
+    public function revalida_codigo_en_base_de_datos_en_pantalla_nueva_contrasena(): void
     {
+        // Arrange
         $idUsuario = Usuario::crear([
             'nombre' => 'Ana',
             'correo' => 'ana@gmail.com',
@@ -157,24 +177,32 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         $_SESSION['recuperacion_codigo_verificado'] = true;
         $_SESSION['recuperacion_hash_verificado'] = hash('sha256', $idUsuario . ':' . $codigo);
 
+        // Act
         ob_start();
         (new AuthController())->mostrarNuevaContrasena();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString('Crea tu nueva contraseña', $html);
 
+        // Arrange
         $this->conexion->exec("UPDATE usuario SET token_expira = '2000-01-01 00:00:00'");
+
+        // Act
         ob_start();
         (new AuthController())->mostrarNuevaContrasena();
         $htmlVencido = ob_get_clean();
 
+        // Assert
         self::assertSame('', $htmlVencido);
         self::assertArrayNotHasKey('recuperacion_codigo_verificado', $_SESSION);
         self::assertSame('Código incorrecto o vencido', $_SESSION['recuperacion_error_codigo']);
     }
 
-    public function testReenvioRespetaElIntervaloMinimoDeSesentaSegundos(): void
+    #[Test]
+    public function respeta_el_intervalo_minimo_de_sesenta_segundos_al_reenviar(): void
     {
+        // Arrange
         Usuario::crear([
             'nombre' => 'Ana',
             'correo' => 'ana@gmail.com',
@@ -187,36 +215,46 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         $_SESSION['recuperacion_solicitud_valida'] = true;
         $_SESSION['recuperacion_ultimo_envio'] = time();
 
+        // Act
         (new AuthController())->reenviarCodigoRecuperacion();
 
+        // Assert
         $usuario = Usuario::buscarPorCorreo('ana@gmail.com');
         self::assertSame($hashOriginal, $usuario['token_reset']);
         self::assertStringContainsString('Podrás solicitar otro código', $_SESSION['recuperacion_mensaje_reenvio']);
     }
 
-    public function testCorregirCorreoLimpiaEstadoYConservaElValorParaElFormulario(): void
+    #[Test]
+    public function limpia_estado_y_conserva_valor_al_corregir_correo(): void
     {
+        // Arrange
         $_SESSION['recuperacion_correo'] = 'ana@gmail.com';
         $_SESSION['recuperacion_intentos'] = 3;
         $_SESSION['recuperacion_codigo_verificado'] = true;
 
+        // Act
         (new AuthController())->corregirCorreoRecuperacion();
 
+        // Assert
         self::assertArrayNotHasKey('recuperacion_correo', $_SESSION);
         self::assertArrayNotHasKey('recuperacion_intentos', $_SESSION);
         self::assertArrayNotHasKey('recuperacion_codigo_verificado', $_SESSION);
         self::assertSame('ana@gmail.com', $_SESSION['correo_recuperacion_edicion']);
     }
 
-    public function testSolicitarRestablecimientoRechazaCorreoInvalidoSinConsultarLaBase(): void
+    #[Test]
+    public function rechaza_correo_invalido_al_solicitar_restablecimiento_sin_consultar_base(): void
     {
+        // Arrange
         $this->conexion->exec('DROP TABLE usuario');
         $_POST = ['correo' => 'a@gmail.com.xd'];
 
+        // Act
         ob_start();
         (new AuthController())->solicitarRestablecimiento();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString(
             'Ingresa un correo válido de Gmail (ejemplo: nombre@gmail.com)',
             $html
@@ -225,14 +263,18 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertArrayNotHasKey('recuperacion_correo', $_SESSION);
     }
 
-    public function testReenviarCodigoRechazaCorreoDeSesionInvalidoSinConsultarLaBase(): void
+    #[Test]
+    public function rechaza_correo_de_sesion_invalido_al_reenviar_sin_consultar_base(): void
     {
+        // Arrange
         $this->conexion->exec('DROP TABLE usuario');
         $_SESSION['recuperacion_correo'] = 'a@gmail.com.xd';
         $_SESSION['recuperacion_solicitud_valida'] = true;
 
+        // Act
         (new AuthController())->reenviarCodigoRecuperacion();
 
+        // Assert
         self::assertSame('a@gmail.com.xd', $_SESSION['correo_recuperacion_edicion']);
         self::assertSame(
             'Ingresa un correo válido de Gmail (ejemplo: nombre@gmail.com)',
@@ -241,16 +283,20 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertArrayNotHasKey('recuperacion_correo', $_SESSION);
     }
 
-    public function testCorregirCorreoInvalidoMuestraErrorYConservaElValor(): void
+    #[Test]
+    public function muestra_error_y_conserva_valor_al_corregir_correo_invalido(): void
     {
+        // Arrange
         $_SESSION['recuperacion_correo'] = 'a@gmail.com.xd';
 
+        // Act
         (new AuthController())->corregirCorreoRecuperacion();
         $_SERVER['REQUEST_METHOD'] = 'GET';
         ob_start();
         (new AuthController())->solicitarRestablecimiento();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString(
             'Ingresa un correo válido de Gmail (ejemplo: nombre@gmail.com)',
             $html
@@ -258,8 +304,10 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertStringContainsString('value="a@gmail.com.xd"', $html);
     }
 
-    public function testCorreoRegistradoGeneraCodigoYAvanzaALaPantallaDeCodigo(): void
+    #[Test]
+    public function genera_codigo_y_avanza_a_pantalla_de_codigo_para_correo_registrado(): void
     {
+        // Arrange
         Usuario::crear([
             'nombre' => 'Ana',
             'correo' => 'ana@gmail.com',
@@ -267,16 +315,20 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
             'rol' => 'comprador',
         ]);
         $_POST = ['correo' => 'Ana@Gmail.com '];
+        // Act
         (new AuthController())->solicitarRestablecimiento();
 
+        // Assert
         self::assertSame('ana@gmail.com', $_SESSION['recuperacion_correo']);
         self::assertTrue($_SESSION['recuperacion_solicitud_valida']);
         self::assertNotNull(Usuario::buscarPorCorreo('ana@gmail.com')['token_reset']);
 
+        // Act
         ob_start();
         (new AuthController())->mostrarRestablecer();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString('Revisa tu correo', $html);
         self::assertStringContainsString(
             'Enviamos un código de 6 dígitos a este correo. Ingrésalo aquí para crear una nueva contraseña.',
@@ -284,14 +336,18 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         );
     }
 
-    public function testCorreoNoRegistradoNoEnviaCorreoNiGeneraCodigo(): void
+    #[Test]
+    public function no_envia_correo_ni_genera_codigo_para_un_correo_no_registrado(): void
     {
+        // Arrange
         $_POST = ['correo' => 'desconocido@gmail.com'];
 
+        // Act
         ob_start();
         (new AuthController())->solicitarRestablecimiento();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString(
             'Este correo no está registrado. Verifica que sea el mismo con el que creaste tu cuenta.',
             $html
@@ -302,17 +358,21 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertSame(0, (int) $this->conexion->query('SELECT COUNT(*) FROM usuario')->fetchColumn());
     }
 
-    public function testCorreoCorregidoNoRegistradoNoCreaUnaSolicitudDeRecuperacion(): void
+    #[Test]
+    public function no_crea_solicitud_de_recuperacion_para_correo_corregido_no_registrado(): void
     {
+        // Arrange
         $_SESSION['recuperacion_correo'] = 'ana@gmail.com';
         $_SESSION['recuperacion_solicitud_valida'] = true;
         (new AuthController())->corregirCorreoRecuperacion();
         $_POST = ['correo' => 'desconocido@gmail.com'];
 
+        // Act
         ob_start();
         (new AuthController())->solicitarRestablecimiento();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString(
             'Este correo no está registrado. Verifica que sea el mismo con el que creaste tu cuenta.',
             $html
@@ -321,15 +381,19 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertArrayNotHasKey('recuperacion_solicitud_valida', $_SESSION);
     }
 
-    public function testErrorDeBaseDeDatosMuestraMensajeGenericoSinAvanzar(): void
+    #[Test]
+    public function muestra_mensaje_generico_y_no_avanza_si_falla_base_de_datos(): void
     {
+        // Arrange
         $this->conexion->exec('DROP TABLE usuario');
         $_POST = ['correo' => 'ana@gmail.com'];
 
+        // Act
         ob_start();
         (new AuthController())->solicitarRestablecimiento();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString(
             'No pudimos procesar la solicitud. Intenta de nuevo en unos minutos.',
             $html
@@ -338,15 +402,19 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertArrayNotHasKey('recuperacion_solicitud_valida', $_SESSION);
     }
 
-    public function testLimitaACincoSolicitudesDeCodigoCadaQuinceMinutos(): void
+    #[Test]
+    public function limita_solicitudes_de_codigo_a_cinco_por_quince_minutos(): void
     {
+        // Arrange
         $_SESSION['recuperacion_solicitudes'] = array_fill(0, 5, time() - 10);
         $_POST = ['correo' => 'ana@gmail.com'];
 
+        // Act
         ob_start();
         (new AuthController())->solicitarRestablecimiento();
         $html = ob_get_clean();
 
+        // Assert
         self::assertStringContainsString(
             'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
             $html
@@ -356,23 +424,30 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         self::assertSame(0, (int) $this->conexion->query('SELECT COUNT(*) FROM usuario')->fetchColumn());
     }
 
-    public function testAccesoDirectoALaPantallaDeCodigoSinSolicitudValidaRegresaAlFormulario(): void
+    #[Test]
+    public function regresa_al_formulario_si_no_hay_solicitud_valida_para_pantalla_codigo(): void
     {
+        // Arrange
         $_SERVER['REQUEST_METHOD'] = 'GET';
 
+        // Act
         ob_start();
         (new AuthController())->mostrarRestablecer();
         $html = ob_get_clean();
 
+        // Assert
         self::assertSame('', $html);
         self::assertArrayNotHasKey('recuperacion_correo', $_SESSION);
     }
 
-    public function testCodigoIncorrectoMuestraMensajeNeutralSinRevelarLaCuenta(): void
+    #[Test]
+    public function muestra_mensaje_neutral_para_codigo_incorrecto_sin_revelar_cuenta(): void
     {
+        // Arrange
         $_SESSION['recuperacion_correo'] = 'ana@gmail.com';
         $_SESSION['recuperacion_solicitud_valida'] = true;
         $_POST = ['codigo' => '123456'];
+        // Act
         (new AuthController())->verificarCodigoRecuperacion();
         $mensajeCorreoInexistente = $_SESSION['recuperacion_error_codigo'];
 
@@ -385,34 +460,48 @@ final class RecuperacionContrasenaTest extends ModeloTestCase
         $codigoCorrecto = Usuario::generarCodigoRestablecimiento('ana@gmail.com');
         $_POST = ['codigo' => $codigoCorrecto === '123456' ? '123455' : '123456'];
         $_SESSION['recuperacion_intentos'] = 0;
+        // Act
         (new AuthController())->verificarCodigoRecuperacion();
 
+        // Assert
         self::assertSame('Código incorrecto o vencido', $mensajeCorreoInexistente);
         self::assertSame($mensajeCorreoInexistente, $_SESSION['recuperacion_error_codigo']);
     }
 
-    public function testAccesoGetAlVerificadorNoConsumeIntentos(): void
+    #[Test]
+    public function no_consume_intentos_al_acceder_por_get_al_verificador(): void
     {
+        // Arrange
         $_SERVER['REQUEST_METHOD'] = 'GET';
         $_SESSION['recuperacion_correo'] = 'ana@gmail.com';
         $_SESSION['recuperacion_solicitud_valida'] = true;
         $_SESSION['recuperacion_intentos'] = 0;
         $_POST = ['codigo' => '123456'];
 
+        // Act
         (new AuthController())->verificarCodigoRecuperacion();
 
+        // Assert
         self::assertSame(0, $_SESSION['recuperacion_intentos']);
     }
 
-    public function testReglasDeContrasenaAceptanUnaConLetraYNumeroDeOchoCaracteres(): void
+    #[Test]
+    public function acepta_contrasena_con_letra_y_numero_de_ocho_caracteres(): void
     {
+        // Arrange
+        // Act
+        // Assert
         self::assertSame('', validarContrasenaSegura('Abcdefg1'));
     }
 
-    public function testReglasDeContrasenaRechazanContrasenaCortaSinLetraOSinNumero(): void
+    #[Test]
+    public function rechaza_contrasenas_cortas_o_sin_letra_o_numero(): void
     {
+        // Arrange
         $mensajeEsperado = 'La contraseña debe tener al menos 8 caracteres, una letra y un número.';
 
+        // Act
+        // Assert
         self::assertSame($mensajeEsperado, validarContrasenaSegura('Abc1234'));
         self::assertSame($mensajeEsperado, validarContrasenaSegura('12345678'));
         self::assertSame($mensajeEsperado, validarContrasenaSegura('abcdefgh'));

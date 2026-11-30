@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 require_once __DIR__ . '/../controllers/CatalogoVendedorController.php';
 
@@ -70,8 +71,10 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         parent::tearDown();
     }
 
-    public function testGuardarEdicionActualizaLosCamposPermitidosYConservaLaImagen(): void
+    #[Test]
+    public function guarda_edicion_actualiza_campos_y_conserva_imagen(): void
     {
+        // Arrange
         $this->insertarProducto(1, 1, 'Torta', 'Frijol', 25.0, 'assets/uploads/imagen-actual.jpg');
         $this->prepararEdicion([
             'nombre' => 'Torta nueva',
@@ -80,10 +83,12 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
             'id_categoria' => '2',
         ]);
 
+        // Act
         $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->guardarEdicion();
         });
 
+        // Assert
         $producto = $this->conexion->query('SELECT * FROM productos WHERE id_producto = 1')->fetch();
         self::assertSame('Torta nueva', $producto['nombre']);
         self::assertSame(42.5, (float) $producto['precio']);
@@ -96,19 +101,23 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         );
     }
 
+    #[Test]
     #[DataProvider('datosInvalidosDeEdicion')]
-    public function testGuardarEdicionRechazaDatosInvalidos(
+    public function rechaza_datos_invalidos_al_guardar_edicion(
         array $cambios,
         string $campo,
         string $mensaje
     ): void {
+        // Arrange
         $this->insertarProducto(1, 1, 'Torta original', 'Frijol', 25.0);
         $this->prepararEdicion($cambios);
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->guardarEdicion();
         });
 
+        // Assert
         self::assertStringContainsString('id="' . $campo . '"', $html);
         self::assertStringContainsString('aria-invalid="true"', $html);
         self::assertStringContainsString($mensaje, $html);
@@ -122,8 +131,10 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         );
     }
 
-    public function testImagenNuevaSeGuardaYLaAnteriorSeEliminaTrasActualizar(): void
+    #[Test]
+    public function guarda_imagen_nueva_y_elimina_la_anterior_tras_actualizar(): void
     {
+        // Arrange
         $directorioUploads = dirname(__DIR__) . '/public/assets/uploads';
         if (!is_dir($directorioUploads)) {
             self::assertTrue(mkdir($directorioUploads, 0775, true));
@@ -157,10 +168,12 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
                 'error' => UPLOAD_ERR_OK,
             ];
 
+            // Act
             $this->capturarVista(static function (): void {
                 (new CatalogoVendedorController())->guardarEdicion();
             });
 
+            // Assert
             $rutaGuardada = (string) $this->conexion
                 ->query('SELECT imagen_producto FROM productos WHERE id_producto = 1')
                 ->fetchColumn();
@@ -189,8 +202,10 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         }
     }
 
-    public function testFallaAlActualizarConservaImagenAnteriorYEliminaLaNueva(): void
+    #[Test]
+    public function conserva_imagen_anterior_y_elimina_la_nueva_si_falla_actualizacion(): void
     {
+        // Arrange
         $directorioUploads = dirname(__DIR__) . '/public/assets/uploads';
         if (!is_dir($directorioUploads)) {
             self::assertTrue(mkdir($directorioUploads, 0775, true));
@@ -232,10 +247,12 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
                 'error' => UPLOAD_ERR_OK,
             ];
 
+            // Act
             $this->capturarVista(static function (): void {
                 (new CatalogoVendedorController())->guardarEdicion();
             });
 
+            // Assert
             self::assertFileExists($rutaAnterior);
             self::assertSame(
                 'assets/uploads/' . $nombreAnterior,
@@ -301,10 +318,13 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         ];
     }
 
-    public function testVendedorNoPuedeEditarNiEliminarProductoAjeno(): void
+    #[Test]
+    public function impide_que_un_vendedor_edite_o_elimine_un_producto_ajeno(): void
     {
+        // Arrange
         $this->insertarProducto(1, 2, 'Producto privado', 'No modificar', 25.0);
 
+        // Act
         $_GET['id'] = '1';
         $htmlEdicion = $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->mostrarEdicion();
@@ -315,19 +335,25 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         $htmlEliminacion = $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->eliminar();
         });
+
+        // Assert
         self::assertStringContainsString('Esta publicación no está disponible', $htmlEliminacion);
         self::assertSame(1, (int) $this->conexion->query('SELECT COUNT(*) FROM productos')->fetchColumn());
         self::assertSame('Producto privado', $this->conexion->query('SELECT nombre FROM productos')->fetchColumn());
     }
 
-    public function testIdentificadorNoNumericoOInexistenteMuestraLaVistaNoDisponible(): void
+    #[Test]
+    public function muestra_vista_no_disponible_para_id_no_numerico_o_inexistente(): void
     {
+        // Arrange
+        // Act
         foreach (['no-es-un-id', '999'] as $idProducto) {
             $_GET['id'] = $idProducto;
             $html = $this->capturarVista(static function (): void {
                 (new CatalogoVendedorController())->mostrarEdicion();
             });
 
+            // Assert
             self::assertStringContainsString('Esta publicación no está disponible', $html);
             self::assertStringNotContainsString('Producto privado', $html);
 
@@ -339,21 +365,27 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         }
     }
 
-    public function testFormularioDeConfirmacionNoEliminaElProducto(): void
+    #[Test]
+    public function muestra_confirmacion_sin_eliminar_producto(): void
     {
+        // Arrange
         $this->insertarProducto(1, 1, 'Torta', 'Frijol', 25.0);
         $_GET['id'] = '1';
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->confirmarEliminar();
         });
 
+        // Assert
         self::assertStringContainsString('¿Eliminar Torta?', $html);
         self::assertSame(1, (int) $this->conexion->query('SELECT COUNT(*) FROM productos')->fetchColumn());
     }
 
-    public function testTokenCsrfInvalidoImpideEditarYEliminar(): void
+    #[Test]
+    public function impide_editar_y_eliminar_con_un_token_csrf_invalido(): void
     {
+        // Arrange
         $this->insertarProducto(1, 1, 'Torta original', 'Frijol', 25.0);
         $this->prepararEdicion([
             'nombre' => 'Torta modificada',
@@ -362,6 +394,7 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         ]);
         $_POST['token_csrf'] = 'token-incorrecto';
 
+        // Act
         $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->guardarEdicion();
         });
@@ -374,11 +407,15 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->eliminar();
         });
+
+        // Assert
         self::assertSame(1, (int) $this->conexion->query('SELECT COUNT(*) FROM productos')->fetchColumn());
     }
 
-    public function testImagenAnteriorSeConservaSiLaTransaccionDeEliminacionFalla(): void
+    #[Test]
+    public function conserva_imagen_anterior_si_falla_transaccion_de_eliminacion(): void
     {
+        // Arrange
         $directorioUploads = dirname(__DIR__) . '/public/assets/uploads';
         if (!is_dir($directorioUploads)) {
             self::assertTrue(mkdir($directorioUploads, 0775, true));
@@ -401,10 +438,12 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
             );
             $_POST = ['id_producto' => '1', 'token_csrf' => 'token-valido'];
 
+            // Act
             $this->capturarVista(static function (): void {
                 (new CatalogoVendedorController())->eliminar();
             });
 
+            // Assert
             self::assertFileExists($rutaArchivo);
             self::assertSame(1, (int) $this->conexion->query('SELECT COUNT(*) FROM productos')->fetchColumn());
             self::assertSame(1, (int) $this->conexion->query('SELECT COUNT(*) FROM calificacion_producto')->fetchColumn());
@@ -415,8 +454,10 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         }
     }
 
-    public function testFallaAlBorrarImagenNoImpideEliminarElProducto(): void
+    #[Test]
+    public function permite_eliminar_producto_si_falla_borrado_de_imagen(): void
     {
+        // Arrange
         $this->insertarProducto(
             1,
             1,
@@ -430,23 +471,29 @@ final class CatalogoVendedorControllerTest extends ModeloTestCase
         );
         $_POST = ['id_producto' => '1', 'token_csrf' => 'token-valido'];
 
+        // Act
         $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->eliminar();
         });
 
+        // Assert
         self::assertSame(0, (int) $this->conexion->query('SELECT COUNT(*) FROM productos')->fetchColumn());
         self::assertSame(0, (int) $this->conexion->query('SELECT COUNT(*) FROM calificacion_producto')->fetchColumn());
         self::assertSame('Producto eliminado correctamente.', $_SESSION['mensaje_catalogo_vendedor']);
     }
 
-    public function testErrorAlListarNoSePresentaComoCatalogoVacio(): void
+    #[Test]
+    public function muestra_error_al_listar_en_lugar_de_catalogo_vacio(): void
     {
+        // Arrange
         $this->conexion->exec('DROP TABLE productos');
 
+        // Act
         $html = $this->capturarVista(static function (): void {
             (new CatalogoVendedorController())->misProductos();
         });
 
+        // Assert
         self::assertStringContainsString('No fue posible cargar tus productos. Inténtalo nuevamente.', $html);
         self::assertStringNotContainsString('Aún no tienes productos publicados', $html);
         self::assertStringNotContainsString('0 productos en tu catálogo', $html);
