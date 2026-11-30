@@ -1,7 +1,31 @@
 .env
 AGENTS.md
 docs/
-tests/.phpunit.cache/
 .env.example
 node_modules/
 vendor/
+
+# Dependencias y archivos de Composer
+composer.json
+composer.lock
+
+# Pruebas y configuracion de pruebas
+tests/
+phpunit.xml
+phpunit.xml.dist
+.phpunit.result.cache
+.phpunit.cache/
+public/assets/js/unitTest/
+vitest.config.js
+coverage/
+coverage-results/
+test-results/
+reports/
+*.test.js
+*.spec.js
+*Test.php
+
+# Configuracion de Vitest y dependencias de JavaScript
+package.json
+package-lock.json
+public/assets/uploads/test_product.png

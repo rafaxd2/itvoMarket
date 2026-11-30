@@ -1,0 +1,420 @@
+.iv-seller-page {
+    overflow-x: hidden;
+}
+
+.iv-seller-page .iv-hero {
+    position: relative;
+    min-height: 520px;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    background-image: url("../img/inicio-vendedor/itvo-mural-fondo.jpg");
+    background-size: cover;
+    background-position: center;
+}
+
+.iv-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, rgba(15, 69, 45, 0.94) 0%, rgba(31, 90, 64, 0.82) 58%, rgba(244, 162, 89, 0.28) 100%);
+}
+
+.iv-hero-content {
+    position: relative;
+    z-index: 1;
+    padding-top: 3.5rem;
+    padding-bottom: 3.5rem;
+}
+
+.iv-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+    align-items: center;
+    gap: 2rem;
+}
+
+.iv-hero-copy {
+    max-width: 680px;
+    color: #fff;
+}
+
+.iv-hero-tag,
+.iv-section-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #f7b06f;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.iv-hero-copy h1 {
+    max-width: 650px;
+    margin: 0.8rem 0 0.65rem;
+    color: #fff;
+    font-size: clamp(2.45rem, 6vw, 5.2rem);
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+}
+
+.iv-hero-lead {
+    margin-bottom: 1.75rem;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: clamp(1.1rem, 2vw, 1.35rem);
+}
+
+.iv-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.iv-primary-button,
+.iv-outline-button {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 1.25rem;
+}
+
+.iv-primary-button {
+    background: #f4a259;
+    border-color: #f4a259;
+    color: #1f2a24;
+}
+
+.iv-primary-button:hover,
+.iv-primary-button:focus,
+.iv-primary-button:active {
+    background: #df8d45;
+    border-color: #df8d45;
+    color: #1f2a24;
+}
+
+.iv-outline-button {
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.78);
+}
+
+.iv-hero-mascot {
+    display: grid;
+    min-height: 390px;
+    place-items: end center;
+}
+
+.iv-hero-mascot img {
+    width: min(100%, 430px);
+    height: auto;
+    filter: drop-shadow(0 22px 24px rgba(16, 48, 34, 0.28));
+    animation: iv-mascot-float 3.8s ease-in-out infinite;
+}
+
+.iv-alert {
+    max-width: 720px;
+    margin-bottom: 1.25rem;
+}
+
+.iv-section {
+    padding: clamp(4rem, 8vw, 7rem) 0;
+}
+
+.iv-actions-section {
+    background:
+        radial-gradient(circle at 85% 10%, rgba(244, 162, 89, 0.12), transparent 24rem),
+        #f6f8f7;
+}
+
+.iv-section-heading {
+    max-width: 720px;
+    margin-bottom: 2rem;
+}
+
+.iv-section-heading h2,
+.iv-rules-content h2,
+.iv-closing-card h2 {
+    margin: 0.45rem 0 0;
+    color: var(--itvo-primary-dark);
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+}
+
+.iv-action-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.iv-action-card {
+    position: relative;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    overflow: hidden;
+    border: 1px solid var(--itvo-border);
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 16px 36px rgba(31, 42, 36, 0.08);
+}
+
+.iv-action-card--orange {
+    background: linear-gradient(145deg, #fff9f2, #fff);
+}
+
+.iv-action-card--green {
+    background: linear-gradient(145deg, #eff8f3, #fff);
+}
+
+.iv-action-card-top {
+    min-height: 92px;
+}
+
+.iv-action-icon {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    margin-bottom: 1.1rem;
+    border-radius: 18px;
+    background: rgba(46, 125, 91, 0.1);
+    color: var(--itvo-primary);
+    font-size: 1.65rem;
+}
+
+.iv-action-card--orange .iv-action-icon {
+    background: rgba(244, 162, 89, 0.16);
+    color: #b66a27;
+}
+
+.iv-card-mascot {
+    position: absolute;
+    right: 0.5rem;
+    top: 0.25rem;
+    width: 92px;
+    height: 100px;
+    object-fit: contain;
+}
+
+.iv-action-card h3 {
+    margin: 0 0 0.55rem;
+    color: var(--itvo-text);
+    font-size: 1.25rem;
+}
+
+.iv-action-card p {
+    margin: 0 0 1.25rem;
+    color: var(--itvo-muted);
+    line-height: 1.55;
+}
+
+.iv-card-link {
+    margin-top: auto;
+    color: var(--itvo-primary);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.iv-card-link i {
+    transition: transform 180ms ease;
+}
+
+.iv-card-link:hover i {
+    transform: translateX(5px);
+}
+
+.iv-rules-section {
+    background: #fff;
+}
+
+.iv-rules-layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 5rem);
+}
+
+.iv-rules-mascot {
+    min-height: 340px;
+    display: grid;
+    place-items: center;
+    border-radius: 38px;
+    background:
+        linear-gradient(rgba(46, 125, 91, 0.08), rgba(46, 125, 91, 0.08)),
+        url("../img/inicio-vendedor/itvo-mural-cuadrado.jpg") center / cover;
+}
+
+.iv-rules-mascot img {
+    width: 240px;
+    max-width: 86%;
+    height: auto;
+    filter: drop-shadow(0 18px 20px rgba(31, 42, 36, 0.18));
+}
+
+.iv-rules-list {
+    display: grid;
+    gap: 0.85rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.iv-rules-list li {
+    position: relative;
+    padding: 0.85rem 1rem 0.85rem 3rem;
+    border: 1px solid var(--itvo-border);
+    border-radius: 14px;
+    background: var(--itvo-panel);
+}
+
+.iv-rules-list li::before {
+    content: "\f26a";
+    position: absolute;
+    left: 1rem;
+    top: 0.78rem;
+    color: var(--itvo-primary);
+    font-family: "bootstrap-icons";
+    font-size: 1.1rem;
+}
+
+.iv-closing-section {
+    background: linear-gradient(135deg, #edf6f1, #fff8f1);
+}
+
+.iv-closing-card {
+    min-height: 300px;
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 5vw, 4rem);
+    padding: clamp(2rem, 5vw, 4rem);
+    border: 1px solid rgba(46, 125, 91, 0.16);
+    border-radius: 30px;
+    background: rgba(255, 255, 255, 0.82);
+    box-shadow: 0 20px 48px rgba(31, 42, 36, 0.08);
+}
+
+.iv-closing-mascot {
+    width: 210px;
+    max-width: 100%;
+    height: auto;
+}
+
+.iv-closing-card p {
+    max-width: 650px;
+    margin: 1rem 0 0;
+    color: var(--itvo-muted);
+    font-size: 1.08rem;
+}
+
+.iv-js .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+    transition-delay: var(--iv-delay, 0ms);
+}
+
+.iv-js .reveal.reveal--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@keyframes iv-mascot-float {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-12px) rotate(1deg); }
+}
+
+@media (max-width: 991.98px) {
+    .iv-action-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .iv-hero-grid {
+        grid-template-columns: minmax(0, 1fr) 300px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .iv-seller-page .iv-hero {
+        min-height: 620px;
+    }
+
+    .iv-hero-grid {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .iv-hero-copy {
+        margin-inline: auto;
+    }
+
+    .iv-hero-tag,
+    .iv-hero-actions {
+        justify-content: center;
+    }
+
+    .iv-hero-mascot {
+        min-height: 220px;
+        margin-top: -1.5rem;
+    }
+
+    .iv-hero-mascot img {
+        width: min(290px, 78vw);
+    }
+
+    .iv-rules-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .iv-rules-mascot {
+        min-height: 260px;
+    }
+
+    .iv-rules-mascot img {
+        width: 210px;
+    }
+
+    .iv-closing-card {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .iv-closing-mascot {
+        margin-inline: auto;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .iv-action-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .iv-action-card {
+        min-height: 250px;
+    }
+
+    .iv-hero-actions .btn {
+        width: 100%;
+    }
+
+    .iv-rules-list li {
+        padding-right: 0.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .iv-hero-mascot img {
+        animation: none;
+    }
+
+    .iv-js .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
